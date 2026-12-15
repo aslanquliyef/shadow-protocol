@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SHADOW PROTOCOL: 50 TRAPS</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --dark: #131b31;
+      --accent: #ff2a6d;
+      --cyan: #00f5d4;
+      --sky: #38bdf8;
+      --ui-bg: #070a12;
+      --text: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 15%, #16203c 0%, #070a12 75%);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      padding: 12px;
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 18px;
+      background: rgba(15, 22, 41, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-bottom: none;
+      border-radius: 14px 14px 0 0;
+      box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .stats {
+      display: flex;
+      gap: 20px;
+      font-weight: 800;
+      font-size: 0.98rem;
+      letter-spacing: 0.8px;
+    }
+
+    .stat-lvl {
+      color: var(--cyan);
+      text-shadow: 0 0 10px rgba(0, 245, 212, 0.35);
+    }
+
+    .stat-death {
+      color: var(--accent);
+      text-shadow: 0 0 10px rgba(255, 42, 109, 0.35);
+    }
+
+    .controls-top {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+
+    button {
+      background: rgba(30, 41, 59, 0.85);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.8rem;
+      transition: all 0.16s ease;
+    }
+
+    button:hover {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--sky);
+      transform: translateY(-1px);
+    }
+
+    button.active {
+      background: linear-gradient(135deg, #00f5d4, #38bdf8);
+      color: #06101e;
+      border-color: transparent;
+      box-shadow: 0 0 12px rgba(0, 245, 212, 0.4);
+    }
+
+    .game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 900px;
+      aspect-ratio: 16 / 9;
+      background: var(--bg);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 0 0 14px 14px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.75), 0 0 35px rgba(56, 189, 248, 0.08);
+      overflow: hidden;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Level Select Modal */
+    .modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 10, 18, 0.92);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 10;
+    }
+
+    .modal.hidden {
+      display: none;
+    }
+
+    .modal h2 {
+      margin-bottom: 16px;
+      color: var(--cyan);
+      letter-spacing: 1px;
+      text-shadow: 0 0 12px rgba(0, 245, 212, 0.35);
+    }
+
+    .lvl-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 8px;
+      max-width: 620px;
+      width: 100%;
+      margin-bottom: 18px;
+    }
+
+    .lvl-cell {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #141c2f;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .lvl-cell.unlocked {
+      background: linear-gradient(145deg, #0f3a4a, #0e2438);
+      border-color: rgba(0, 245, 212, 0.45);
+      color: var(--cyan);
+    }
+
+    .lvl-cell.unlocked:hover {
+      transform: scale(1.06);
+      box-shadow: 0 0 12px rgba(0, 245, 212, 0.35);
+    }
+
+    .lvl-cell.locked {
+      background: rgba(15, 23, 42, 0.65);
+      border-color: rgba(148, 163, 184, 0.08);
+      color: #475569;
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .lvl-cell.current {
+      background: linear-gradient(135deg, #00f5d4, #38bdf8);
+      color: #06101e;
+      border: 2px solid #fff;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.55);
+    }
+
+    /* Mobile Touch Controls */
+    .touch-controls {
+      display: none;
+      width: 100%;
+      max-width: 900px;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: rgba(15, 22, 41, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-top: none;
+      border-radius: 0 0 14px 14px;
+    }
+
+    @media (max-width: 820px),
+    (pointer: coarse) {
+      .touch-controls {
+        display: flex;
+      }
+    }
+
+    .touch-group {
+      display: flex;
+      gap: 14px;
+    }
+
+    .t-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      font-size: 1.4rem;
+      color: var(--cyan);
+      background: #141c2f;
+      border: 2px solid rgba(0, 245, 212, 0.4);
+      box-shadow: 0 0 12px rgba(0, 245, 212, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .t-btn:active {
+      background: var(--cyan);
+      color: #06101e;
+      transform: scale(0.94);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="top-bar">
+    <div class="stats">
+      <span class="stat-lvl"><span id="lblLevel">MISSION</span>: <span id="levelNum">1</span> / 50</span>
+      <span class="stat-death">💀 <span id="deathCount">0</span></span>
+    </div>
+    <div class="controls-top">
+      <button onclick="restartLevel()" title="Restart (R)">↻</button>
+      <button onclick="toggleModal(true)" id="btnLevels">50</button>
+      <button onclick="toggleSound()" id="btnSound">🔊</button>
+      <button class="lang-btn active" onclick="setLang('EN')">EN</button>
+      <button class="lang-btn" onclick="setLang('AZ')">AZ</button>
+      <button class="lang-btn" onclick="setLang('RU')">RU</button>
+      <button class="lang-btn" onclick="setLang('TR')">TR</button>
+    </div>
+  </div>
+
+  <div class="game-wrapper">
+    <canvas id="gameCanvas" width="900" height="506"></canvas>
+
+    <div class="modal hidden" id="levelModal">
+      <h2 id="lblSelectLevel">SELECT MISSION (1 - 50)</h2>
+      <div class="lvl-grid" id="lvlGrid"></div>
+      <button onclick="toggleModal(false)" id="lblClose">CLOSE</button>
+    </div>
+  </div>
+
+  <div class="touch-controls">
+    <div class="touch-group">
+      <div class="t-btn" id="tLeft">◀</div>
+      <div class="t-btn" id="tRight">▶</div>
+    </div>
+    <div class="touch-group">
+      <div class="t-btn" id="tJump">▲</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // LOCALIZATION
+    let currentLang = localStorage.getItem("ld_lang") || "EN";
+    if (!["EN", "AZ", "RU", "TR"].includes(currentLang)) currentLang = "EN";
+    const I18N = {
+      EN: {
+        level: "MISSION",
+        select: "SELECT MISSION (1 - 50)",
+        close: "CLOSE",
+        reversed: "⇄ CONTROLS REVERSED!",
+        gravity: "⇅ GRAVITY FLIPPED!",
+        winTitle: "IMPOSSIBLE! YOU BEAT ALL 50 MISSIONS!",
+        winSub: "Total Deaths: ",
+        playAgain: "Press R to Play Again",
+        hints: [
+          "Just walk to the door. Easy!",
+          "Watch your step...",
+          "Don't trust the floor.",
+          "Look up before you celebrate!",
+          "The door is shy today.",
+          "Reverse psychology!",
+          "Gravity is a lie.",
+          "Run fast, don't look back!",
+          "Fake door? Look closer.",
+          "Welcome to Mission 10. Pain begins now."
+        ]
+      },
+      AZ: {
+        level: "MİSSİYA",
+        select: "MİSSİYA SEÇ (1 - 50)",
+        close: "BAĞLA",
+        reversed: "⇄ DÜYMƏLƏR TƏRSİNƏDİR!",
+        gravity: "⇅ CAZİBƏ TƏRSİNƏDİR!",
+        winTitle: "MÖHTƏŞƏM! BÜTÜN 50 MİSSİYANI KEÇDİN!",
+        winSub: "Ümumi Ölüm Sayı: ",
+        playAgain: "Yenidən oynamaq üçün R bas",
+        hints: [
+          "Sadəcə qapıya doğru get. Çox asandır!",
+          "Ayağının altına diqqət et...",
+          "Döşəməyə etibar etmə.",
+          "Sevinməzdən əvvəl yuxarı bax!",
+          "Bu gün qapı utancaqdır.",
+          "Düymələr tərsinə işləyir!",
+          "Cazibə qüvvəsi yalandır.",
+          "Sürətlə qaç, arxana baxma!",
+          "Saxta qapı? Diqqətlə bax.",
+          "10-cu Missiya. Əsl əzab indi başlayır."
+        ]
+      },
+      RU: {
+        level: "МИССИЯ",
+        select: "ВЫБЕРИТЕ МИССИЮ (1 - 50)",
+        close: "ЗАКРЫТЬ",
+        reversed: "⇄ УПРАВЛЕНИЕ ИНВЕРТИРОВАНО!",
+        gravity: "⇅ ГРАВИТАЦИЯ ПЕРЕВЁРНУТА!",
+        winTitle: "НЕВЕРОЯТНО! ВЫ ПРОШЛИ ВСЕ 50 МИССИЙ!",
+        winSub: "Всего смертей: ",
+        playAgain: "Нажмите R, чтобы сыграть снова",
+        hints: [
+          "Просто иди к двери. Легко!",
+          "Смотри под ноги...",
+          "Не доверяй полу.",
+          "Посмотри вверх, прежде чем радоваться!",
+          "Дверь сегодня стеснительная.",
+          "Обратная психология!",
+          "Гравитация — это ложь.",
+          "Беги быстрее и не оглядывайся!",
+          "Фальшивая дверь? Присмотрись.",
+          "Миссия 10. Настоящая боль начинается сейчас."
+        ]
+      },
+      TR: {
+        level: "GÖREV",
+        select: "GÖREV SEÇ (1 - 50)",
+        close: "KAPAT",
+        reversed: "⇄ KONTROLLER TERS!",
+        gravity: "⇅ YERÇEKİMİ TERS!",
+        winTitle: "İNANILMAZ! 50 GÖREVİN TAMAMINI GEÇTİN!",
+        winSub: "Toplam Ölüm: ",
+        playAgain: "Tekrar oynamak için R'ye bas",
+        hints: [
+          "Sadece kapıya yürü. Çok kolay!",
+          "Adımlarına dikkat et...",
+          "Zemine güvenme.",
+          "Sevinmeden önce yukarı bak!",
+          "Kapı bugün biraz utangaç.",
+          "Ters kontroller!",
+          "Yerçekimi bir yalan.",
+          "Hızlı koş, arkana bakma!",
+          "Sahte kapı mı? Yakından bak.",
+          "Görev 10. Gerçek acı şimdi başlıyor."
+        ]
+      }
+    };
+
+    function setLang(lang) {
+      if (!I18N[lang]) return;
+      currentLang = lang;
+      localStorage.setItem("ld_lang", lang);
+      document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.innerText === lang));
+      document.getElementById("lblLevel").innerText = I18N[lang].level;
+      document.getElementById("lblSelectLevel").innerText = I18N[lang].select;
+      document.getElementById("lblClose").innerText = I18N[lang].close;
+      if (typeof levelMeta !== "undefined" && currentLevel <= 10) {
+        levelMeta.hintText = I18N[lang].hints[currentLevel - 1];
+      }
+    }
+
+    // WEB AUDIO SOUND SYNTHESIZER
+    let soundOn = true;
+    const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+    const audioCtx = AudioCtxClass ? new AudioCtxClass() : null;
+    function playTone(freq, type, duration, slideTo = null) {
+      if (!soundOn || !audioCtx) return;
+      try {
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) { }
+    }
+    function sfxJump() { playTone(260, "square", 0.14, 520); }
+    function sfxTrap() { playTone(580, "sawtooth", 0.12, 180); }
+    function sfxDie() { playTone(180, "sawtooth", 0.35, 45); }
+    function sfxWin() { playTone(440, "triangle", 0.12, 660); setTimeout(() => playTone(660, "triangle", 0.2, 880), 110); }
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById("btnSound").innerText = soundOn ? "🔊" : "🔇";
+    }
+
+    // GAME STATE & SAVE
+    const parseStoredInt = (key, fallback, min, max) => {
+      const val = parseInt(localStorage.getItem(key) || String(fallback), 10);
+      if (Number.isNaN(val)) return fallback;
+      return Math.max(min, Math.min(max, val));
+    };
+    let currentLevel = parseStoredInt("ld_lvl", 1, 1, 50);
+    let maxUnlocked = parseStoredInt("ld_max", 1, 1, 50);
+    let deaths = parseStoredInt("ld_deaths", 0, 0, 999999);
+    document.getElementById("deathCount").innerText = deaths;
+
+    // INPUTS
+    const keys = { left: false, right: false, up: false };
+    function resetKeys() {
+      keys.left = false;
+      keys.right = false;
+      keys.up = false;
+    }
+    window.addEventListener("blur", resetKeys);
+    window.addEventListener("keydown", e => {
+      if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
+      if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
+      if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") {
+        if (e.code === "Space") e.preventDefault();
+        keys.up = true;
+      }
+      if (e.code === "KeyR") {
+        if (gameWonAll) { currentLevel = 1; gameWonAll = false; }
+        loadLevel(currentLevel);
+      }
+    });
+    window.addEventListener("keyup", e => {
+      if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
+      if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
+      if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") keys.up = false;
+    });
+
+    function bindTouch(id, key) {
+      const el = document.getElementById(id);
+      el.addEventListener("touchstart", e => { e.preventDefault(); keys[key] = true; }, { passive: false });
+      el.addEventListener("touchend", e => { e.preventDefault(); keys[key] = false; }, { passive: false });
+      el.addEventListener("touchcancel", e => { e.preventDefault(); keys[key] = false; }, { passive: false });
+    }
+    bindTouch("tLeft", "left");
+    bindTouch("tRight", "right");
+    bindTouch("tJump", "up");
+
+    // ENTITIES
+    let player = { x: 70, y: 340, w: 26, h: 34, vx: 0, vy: 0, grounded: false, dead: false, deadTimer: 0 };
+    let platforms = [];
+    let spikes = [];
+    let doors = [];
+    let saws = [];
+    let levelMeta = {};
+    let particles = [];
+    let gameWonAll = false;
+    let screenShake = 0;
+
+    // PROCEDURAL + HANDCRAFTED 50 TROLL LEVELS
+    function buildLevel(lvl) {
+      platforms = [];
+      spikes = [];
+      doors = [];
+      saws = [];
+      particles = [];
+      levelMeta = {
+        reverseControls: false,
+        gravityDir: 1,
+        speedMult: 1,
+        jumpMult: 1,
+        darkness: false,
+        quake: false,
+        hintText: lvl <= 10 ? I18N[currentLang].hints[lvl - 1] : ""
+      };
+
+      // Base player start
+      player = { x: 65, y: 330, w: 26, h: 34, vx: 0, vy: 0, grounded: false, dead: false, deadTimer: 0 };
+
+      // Every mission (1..50) has unique deceptive mechanics!
+      switch (lvl) {
+        case 1: // Classic troll: gap opens right before the door
+          platforms.push({ x: 0, y: 400, w: 660, h: 110 });
+          platforms.push({ x: 660, y: 400, w: 90, h: 110, trigX: 600, action: "fall", speedY: 14, triggered: false });
+          platforms.push({ x: 750, y: 400, w: 150, h: 110 });
+          doors.push({ x: 810, y: 344, w: 36, h: 56, real: true });
+          break;
+
+        case 2: // Hidden floor spikes pop up near door
+          platforms.push({ x: 0, y: 400, w: 900, h: 110 });
+          spikes.push({ x: 520, y: 405, w: 90, h: 24, dir: "up", trigX: 460, targetY: 376, speed: 12, triggered: false });
+          doors.push({ x: 810, y: 344, w: 36, h: 56, real: true });
+          break;
+
+        case 3: // Two gaps, second platform slides away when you jump
+          platforms.push({ x: 0, y: 400, w: 280, h: 110 });
+          platforms.push({ x: 370, y: 400, w: 150, h: 110 });
+          platforms.push({ x: 610, y: 400, w: 290, h: 110, trigX: 520, action: "slideX", dx: 110, speedX: 8, triggered: false });
+          doors.push({ x: 820, y: 344, w: 36, h: 56, real: true });
+          break;
+
+        case 4: // Ceiling spikes drop right in front of the door!
+          platforms.push({ x: 0, y: 400, w: 900, h: 110 });
+          platforms.push({ x: 0, y: 0, w: 900, h: 60 });
+          spikes.push({ x: 710, y: 55, w: 80, h: 26, dir: "down", trigX: 660, action: "drop", speedY: 16, triggered: false });
+          doors.push({ x: 820, y: 344, w: 36, h: 56, real: true });
+          break;
+
+        case 5: // The door itself runs away when approached!
+          platforms.push({ x: 0, y: 400, w: 900, h: 110 });
+          spikes.push({ x: 380, y: 376, w: 50, h: 24, dir: "up" });
+          doors.push({
+            x: 650, y: 344, w: 36, h: 56, real: true,
+            evadeCount: 2, evadeDist: 90, triggerDist: 95
+          });
+          break;
+
+        case 6: // Reverse controls halfway through!
+          platforms.push({ x: 0, y: 400, w: 380, h: 110 });
+          platforms.push({ x: 470, y: 400, w: 430, h: 110 });
+          levelMeta.reverseTrigX = 430;
+          doors.push({ x: 810, y: 344, w: 36, h: 56, real: true });
+          break;
+
+        case 7: // Anti-gravity flip near the middle
+          platforms.push({ x: 0, y: 400, w: 420, h: 110 });
+          platforms.push({ x: 350, y: 0, w: 550, h: 90 });
+          platforms.push({ x: 650, y: 400, w: 250, h: 110 });
+          levelMeta.gravTrigX = 360;
+          levelMeta.gravResetX = 670;
+          doors.push({ x: 810, y: 344, w: 36, h: 56, real: true });
+          break;
+
+        case 8: // Giant saw chases you from behind!
+          platforms.push({ x: 0, y: 400, w: 900, h: 110 });
+          spikes.push({ x: 330, y: 376, w: 40, h: 24, dir: "up" });
+          spikes.push({ x: 580, y: 376, w: 40, h: 24, dir: "up" });
+          saws.push({ x: -40, y: 350, r: 46, vx: 4.3, vy: 0, trigX: 130, triggered: false });
+          doors.push({ x: 825, y: 344, w: 36, h: 56, real: true });
+          break;
+
+        case 9: // Fake door springs a spike, real door is behind start!
+          platforms.push({ x: 0, y: 400, w: 900, h: 110 });
+          doors.push({ x: 800, y: 344, w: 36, h: 56, real: false, fakeAction: "spike" });
+          doors.push({ x: 20, y: 344, w: 36, h: 56, real: true, hiddenUntilFake: true });
+          break;
+
+        case 10: // Boss Milestone 1: Falling floor + dropping ceiling spike + door hop
+          platforms.push({ x: 0, y: 400, w: 260, h: 110 });
+          platforms.push({ x: 340, y: 360, w: 130, h: 24, trigX: 415, action: "fall", speedY: 7, triggered: false });
+          platforms.push({ x: 550, y: 330, w: 350, h: 180 });
+          spikes.push({ x: 660, y: 20, w: 60, h: 24, dir: "down", trigX: 610, action: "drop", speedY: 15, triggered: false });
+          doors.push({ x: 760, y: 274, w: 36, h: 56, real: true, evadeCount: 1, evadeDist: 85, triggerDist: 70 });
+          break;
+
+        default:
+          // Missions 11 to 50: Escalating algorithmic combinations of traps!
+          generateEscalatingMission(lvl);
+          break;
+      }
+    }
+
+    function generateEscalatingMission(lvl) {
+      // Difficulty tier 1..4 (lvl 11..50)
+      const tier = Math.ceil((lvl - 10) / 10); // 1, 2, 3, 4
+      const pattern = lvl % 10;
+      const isFakeDoor = (pattern === 9 || lvl === 49) && lvl !== 50;
+      const isGravFlip = lvl >= 25 && pattern === 7;
+
+      // Special modifiers for higher levels
+      if (lvl >= 20 && pattern === 6) levelMeta.reverseTrigX = 320;
+      if (isGravFlip) {
+        levelMeta.gravTrigX = 280;
+        levelMeta.gravResetX = 630;
+        platforms.push({ x: 230, y: 0, w: 470, h: 75 });
+      }
+      if (lvl >= 35 && pattern === 9) levelMeta.darkness = true;
+      if (lvl >= 42) levelMeta.speedMult = 1.12;
+
+      // Fit segmented platforms cleanly inside x = 0..700 so final landing is x = 765..900
+      let curX = 0;
+      let curY = 400;
+      const segCount = 4 + Math.min(tier, 2); // 5 or 6 segments
+      const gap = 58 + (lvl % 4) * 8; // 58..82 px (always jumpable, max jump ~177 px)
+      const totalGapsW = segCount * gap; // includes gap before final platform
+      const segW = Math.floor((765 - totalGapsW) / segCount);
+
+      for (let i = 0; i < segCount; i++) {
+        if (i > 0) curX += gap;
+        const stepY = i === 0 ? 0 : (((lvl + i) % 3) - 1) * 28;
+        // Keep platforms lower during gravity flip so ceiling corridor stays open
+        const minY = isGravFlip ? 330 : 270;
+        curY = Math.max(minY, Math.min(420, curY + stepY));
+
+        const plat = { x: curX, y: curY, w: segW, h: 520 - curY };
+
+        // Deceptive platform behaviors (skip destructive traps on fake-door return levels)
+        if (!isFakeDoor && i === segCount - 1 && (pattern === 1 || pattern === 4 || lvl >= 45) && segW >= 95) {
+          // Last segment splits: fake front edge falls!
+          const trapW = Math.min(48, Math.floor(segW * 0.45));
+          platforms.push({
+            x: curX, y: curY, w: trapW, h: 520 - curY,
+            trigX: curX - 30, action: "fall", speedY: 12 + tier * 1.5, triggered: false
+          });
+          plat.x += trapW;
+          plat.w -= trapW;
+        } else if (i === 2 && (pattern === 3 || pattern === 8)) {
+          plat.trigX = curX - 45;
+          plat.action = "slideX";
+          plat.dx = (lvl % 2 === 0 ? 45 : -45);
+          plat.speedX = 6 + tier;
+          plat.triggered = false;
+        }
+
+        platforms.push(plat);
+
+        // Add sneaky pop-up or ceiling spikes on middle segments
+        if (i >= 1 && i < segCount - 1 && plat.w >= 70) {
+          const spikeW = Math.min(46, Math.floor(plat.w * 0.42));
+          if ((lvl + i) % 2 === 0 || isGravFlip) {
+            spikes.push({
+              x: plat.x + Math.floor((plat.w - spikeW) / 2),
+              y: plat.y + 6,
+              w: spikeW,
+              h: 24,
+              dir: "up",
+              trigX: plat.x - 35,
+              targetY: plat.y - 24,
+              speed: 10 + tier * 2,
+              triggered: false
+            });
+          } else {
+            spikes.push({
+              x: plat.x + Math.floor((plat.w - spikeW) / 2),
+              y: 25,
+              w: spikeW,
+              h: 24,
+              dir: "down",
+              trigX: plat.x - 35,
+              action: "drop",
+              speedY: 13 + tier * 1.5,
+              triggered: false
+            });
+          }
+        }
+
+        curX += segW;
+      }
+
+      // Final landing & Door (always cleanly inside x = 765..900)
+      const finalX = Math.min(curX + gap, 770);
+      const finalW = 900 - finalX;
+      platforms.push({ x: finalX, y: 370, w: finalW, h: 150 });
+
+      // Chaser saws in tiers 2-4 (disabled on fake-door levels so return trip is possible)
+      if (!isFakeDoor && tier >= 2 && (pattern === 2 || pattern === 5 || pattern === 0 || lvl >= 46)) {
+        saws.push({
+          x: -35, y: 340, r: 36 + tier * 2,
+          vx: Math.min(4.5, 3.4 + tier * 0.35), vy: 0,
+          trigX: 110, triggered: false
+        });
+      }
+
+      // Vertical bouncing saw near the final gap in tiers 3-4
+      if (tier >= 3 && (pattern === 4 || pattern === 7 || pattern === 0 || lvl >= 48)) {
+        saws.push({
+          x: finalX - Math.floor(gap / 2), y: 120, r: 24,
+          vx: 0, vy: 4.8 + (lvl >= 48 ? 1.4 : 0),
+          bounceMinY: isGravFlip ? 110 : 85, bounceMaxY: 365,
+          trigX: 0, triggered: true
+        });
+      }
+
+      // Door behavior
+      const doorX = Math.min(finalX + finalW - 56, 840);
+      if (isFakeDoor) {
+        doors.push({ x: doorX, y: 314, w: 36, h: 56, real: false, fakeAction: "spike" });
+        doors.push({ x: 18, y: 344, w: 36, h: 56, real: true, hiddenUntilFake: true });
+      } else {
+        const evades = (lvl >= 30 && (pattern === 5 || pattern === 0 || lvl >= 47)) ? 1 : 0;
+        doors.push({
+          x: doorX, y: 314, w: 36, h: 56, real: true,
+          evadeCount: evades, evadeDist: -(finalW - 76), triggerDist: 75
+        });
+      }
+
+      // Final Mission 50 extra surprise right before victory!
+      if (lvl === 50) {
+        spikes.push({
+          x: finalX + 8, y: 15, w: 68, h: 26,
+          dir: "down", trigX: finalX - 25, action: "drop", speedY: 16, triggered: false
+        });
+      }
+    }
+
+    function loadLevel(lvl) {
+      currentLevel = Math.max(1, Math.min(maxUnlocked, lvl));
+      localStorage.setItem("ld_lvl", currentLevel);
+      document.getElementById("levelNum").innerText = currentLevel;
+      buildLevel(currentLevel);
+      renderLevelGrid();
+    }
+
+    function restartLevel() {
+      loadLevel(currentLevel);
+    }
+
+    function killPlayer() {
+      if (player.dead) return;
+      player.dead = true;
+      player.deadTimer = 32;
+      deaths++;
+      localStorage.setItem("ld_deaths", deaths);
+      document.getElementById("deathCount").innerText = deaths;
+      screenShake = 12;
+      sfxDie();
+
+      for (let i = 0; i < 24; i++) {
+        particles.push({
+          x: player.x + player.w / 2,
+          y: player.y + player.h / 2,
+          vx: (Math.random() - 0.5) * 12,
+          vy: (Math.random() - 0.7) * 12,
+          size: 4 + Math.random() * 5,
+          life: 30
+        });
+      }
+    }
+
+    function winLevel() {
+      sfxWin();
+      if (currentLevel >= 50) {
+        gameWonAll = true;
+        return;
+      }
+      currentLevel++;
+      if (currentLevel > maxUnlocked) {
+        maxUnlocked = currentLevel;
+        localStorage.setItem("ld_max", maxUnlocked);
+      }
+      loadLevel(currentLevel);
+    }
+
+    // PHYSICS & UPDATE
+    function update() {
+      if (gameWonAll) return;
+
+      if (screenShake > 0) screenShake--;
+
+      // Particles
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.4;
+        p.life--;
+      });
+      particles = particles.filter(p => p.life > 0);
+
+      if (player.dead) {
+        player.deadTimer--;
+        if (player.deadTimer <= 0) loadLevel(currentLevel);
+        return;
+      }
+
+      // Dynamic triggers (Reverse controls & Gravity flips)
+      if (levelMeta.reverseTrigX && player.x >= levelMeta.reverseTrigX && !levelMeta.reverseControls) {
+        levelMeta.reverseControls = true;
+        sfxTrap();
+      }
+      if (levelMeta.gravTrigX && player.x >= levelMeta.gravTrigX && levelMeta.gravityDir === 1) {
+        if (!levelMeta.gravResetX || player.x < levelMeta.gravResetX) {
+          levelMeta.gravityDir = -1;
+          sfxTrap();
+        }
+      }
+      if (levelMeta.gravResetX && player.x >= levelMeta.gravResetX && levelMeta.gravityDir === -1) {
+        levelMeta.gravityDir = 1;
+        sfxTrap();
+      }
+
+      // Movement
+      let moveLeft = levelMeta.reverseControls ? keys.right : keys.left;
+      let moveRight = levelMeta.reverseControls ? keys.left : keys.right;
+
+      const speed = 4.6 * levelMeta.speedMult;
+      if (moveLeft) player.vx = -speed;
+      else if (moveRight) player.vx = speed;
+      else player.vx *= 0.75;
+
+      if (keys.up && player.grounded) {
+        player.vy = -10.8 * levelMeta.jumpMult * levelMeta.gravityDir;
+        player.grounded = false;
+        sfxJump();
+      }
+
+      player.vy += 0.56 * levelMeta.gravityDir;
+      player.vy = Math.max(-15, Math.min(15, player.vy));
+
+      // Horizontal move & collision
+      player.x += player.vx;
+      if (player.x < 0) player.x = 0;
+      if (player.x + player.w > 900) player.x = 900 - player.w;
+
+      for (const plat of platforms) {
+        if (plat.fallen) continue;
+        if (rectOverlap(player, plat)) {
+          if (player.vx > 0) player.x = plat.x - player.w;
+          else if (player.vx < 0) player.x = plat.x + plat.w;
+        }
+      }
+
+      // Vertical move & collision
+      player.y += player.vy;
+      player.grounded = false;
+      for (const plat of platforms) {
+        if (plat.fallen) continue;
+        if (rectOverlap(player, plat)) {
+          if (levelMeta.gravityDir === 1) {
+            if (player.vy > 0) {
+              player.y = plat.y - player.h;
+              player.vy = 0;
+              player.grounded = true;
+            } else if (player.vy < 0) {
+              player.y = plat.y + plat.h;
+              player.vy = 0;
+            }
+          } else {
+            if (player.vy < 0) {
+              player.y = plat.y + plat.h;
+              player.vy = 0;
+              player.grounded = true;
+            } else if (player.vy > 0) {
+              player.y = plat.y - player.h;
+              player.vy = 0;
+            }
+          }
+        }
+      }
+
+      // Out of bounds death
+      if (player.y > 530 || player.y < -60) {
+        killPlayer();
+        return;
+      }
+
+      // Platform Traps
+      for (const plat of platforms) {
+        if (plat.trigX !== undefined && !plat.triggered && player.x >= plat.trigX) {
+          plat.triggered = true;
+          sfxTrap();
+        }
+        if (plat.triggered) {
+          if (plat.action === "fall") {
+            plat.y += plat.speedY;
+            if (plat.y > 540) plat.fallen = true;
+          } else if (plat.action === "slideX" && Math.abs(plat.dx) > 0) {
+            const step = Math.sign(plat.dx) * Math.min(Math.abs(plat.dx), plat.speedX);
+            const standingOn = player.grounded &&
+              Math.abs((player.y + player.h) - plat.y) < 1 &&
+              player.x + player.w > plat.x && player.x < plat.x + plat.w;
+            plat.x += step;
+            plat.dx -= step;
+            if (standingOn) {
+              player.x = Math.max(0, Math.min(900 - player.w, player.x + step));
+            }
+          }
+        }
+      }
+
+      // Spike Traps
+      for (const sp of spikes) {
+        if (sp.trigX !== undefined && !sp.triggered && player.x >= sp.trigX) {
+          sp.triggered = true;
+          sfxTrap();
+        }
+        if (sp.triggered) {
+          if (sp.dir === "up" && sp.y > sp.targetY) {
+            sp.y = Math.max(sp.targetY, sp.y - sp.speed);
+          } else if (sp.action === "drop" && sp.y < 560) {
+            sp.y += sp.speedY;
+          }
+        }
+        // Hitbox slightly forgiving (4px margin)
+        const hitBox = { x: sp.x + 4, y: sp.y + 4, w: sp.w - 8, h: sp.h - 4 };
+        if (rectOverlap(player, hitBox)) {
+          killPlayer();
+          return;
+        }
+      }
+
+      // Saws
+      for (const saw of saws) {
+        if (!saw.triggered && player.x >= saw.trigX) {
+          saw.triggered = true;
+          sfxTrap();
+        }
+        if (saw.triggered) {
+          saw.x += saw.vx;
+          saw.y += saw.vy;
+          if (saw.bounceMinY !== undefined) {
+            if (saw.y - saw.r < saw.bounceMinY || saw.y + saw.r > saw.bounceMaxY) saw.vy *= -1;
+          }
+        }
+        const dx = (player.x + player.w / 2) - saw.x;
+        const dy = (player.y + player.h / 2) - saw.y;
+        if (Math.hypot(dx, dy) < saw.r + 10) {
+          killPlayer();
+          return;
+        }
+      }
+
+      // Doors
+      for (const d of doors) {
+        if (d.hiddenUntilFake) continue;
+
+        if (d.evadeCount > 0) {
+          const dist = Math.hypot((player.x + player.w / 2) - (d.x + d.w / 2), (player.y + player.h / 2) - (d.y + d.h / 2));
+          if (dist < d.triggerDist) {
+            d.evadeCount--;
+            d.x = Math.max(10, Math.min(900 - d.w - 10, d.x + d.evadeDist));
+            sfxTrap();
+          }
+        }
+
+        if (rectOverlap(player, d)) {
+          if (d.real) {
+            winLevel();
+            return;
+          } else {
+            // Fake door pops up a spike and reveals the real door!
+            sfxTrap();
+            d.hiddenUntilFake = true;
+            spikes.push({
+              x: d.x - 10, y: d.y + d.h + 4, w: 56, h: 24, dir: "up",
+              targetY: d.y + d.h - 24, speed: 3.5, triggered: true
+            });
+            doors.forEach(other => { if (other.real) other.hiddenUntilFake = false; });
+          }
+        }
+      }
+    }
+
+    function rectOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    // RENDERING
+    function draw() {
+      const now = Date.now() * 0.001;
+      ctx.save();
+      if (screenShake > 0) {
+        ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+      }
+
+      // Deep midnight gradient background
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      bgGrad.addColorStop(0, "#0b1120");
+      bgGrad.addColorStop(1, "#131c33");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Subtle cyber grid
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.05)";
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx <= canvas.width; gx += 45) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, canvas.height);
+        ctx.stroke();
+      }
+      for (let gy = 0; gy <= canvas.height; gy += 45) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(canvas.width, gy);
+        ctx.stroke();
+      }
+
+      // Ambient floating motes
+      for (let m = 0; m < 14; m++) {
+        const mx = ((m * 137 + now * (12 + (m % 4) * 5)) % (canvas.width + 20)) - 10;
+        const my = (m * 71 + Math.sin(now * 1.3 + m) * 28) % canvas.height;
+        ctx.fillStyle = m % 2 === 0 ? "rgba(0, 245, 212, 0.18)" : "rgba(56, 189, 248, 0.16)";
+        ctx.beginPath();
+        ctx.arc(mx, my, 1.8 + (m % 2), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Subtle background mission watermark
+      ctx.fillStyle = "rgba(56, 189, 248, 0.07)";
+      ctx.font = "900 138px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(String(currentLevel).padStart(2, "0"), 450, 295);
+
+      // Hint text
+      if (levelMeta.hintText) {
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "600 17px 'Segoe UI', sans-serif";
+        ctx.fillText(levelMeta.hintText, 450, 44, 860);
+      }
+
+      // Status indicators (Reverse / Gravity)
+      if (levelMeta.reverseControls) {
+        ctx.fillStyle = "#ff2a6d";
+        ctx.font = "800 15px 'Segoe UI', sans-serif";
+        ctx.fillText(I18N[currentLang].reversed, 450, 72, 860);
+      }
+      if (levelMeta.gravityDir === -1) {
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "800 15px 'Segoe UI', sans-serif";
+        ctx.fillText(I18N[currentLang].gravity, 450, 72, 860);
+      }
+
+      // Spikes (plasma crimson blades)
+      for (const sp of spikes) {
+        const count = Math.max(1, Math.floor(sp.w / 16));
+        const step = sp.w / count;
+        for (let i = 0; i < count; i++) {
+          const sx = sp.x + i * step;
+          ctx.beginPath();
+          if (sp.dir === "up") {
+            ctx.moveTo(sx, sp.y + sp.h);
+            ctx.lineTo(sx + step / 2, sp.y);
+            ctx.lineTo(sx + step, sp.y + sp.h);
+          } else {
+            ctx.moveTo(sx, sp.y);
+            ctx.lineTo(sx + step / 2, sp.y + sp.h);
+            ctx.lineTo(sx + step, sp.y);
+          }
+          ctx.closePath();
+          ctx.fillStyle = "#3b0a1e";
+          ctx.fill();
+          ctx.strokeStyle = "#ff2a6d";
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        }
+      }
+
+      // Platforms (obsidian blocks with glowing neon trim)
+      for (const plat of platforms) {
+        if (plat.fallen) continue;
+        ctx.fillStyle = "#162038";
+        ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(plat.x + 0.5, plat.y + 0.5, plat.w - 1, plat.h - 1);
+
+        // Glowing top edge for floor platforms, bottom edge for ceiling platforms
+        const isCeiling = plat.y === 0;
+        ctx.fillStyle = isCeiling ? "#818cf8" : "#00f5d4";
+        ctx.fillRect(plat.x, isCeiling ? plat.y + plat.h - 3 : plat.y, plat.w, 3);
+      }
+
+      // Saws (spinning neon energy buzzsaws)
+      for (const saw of saws) {
+        ctx.save();
+        ctx.translate(saw.x, saw.y);
+        ctx.rotate(now * 9);
+        ctx.shadowColor = "#ff2a6d";
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = "#ff2a6d";
+        const teeth = 12;
+        ctx.beginPath();
+        for (let i = 0; i < teeth * 2; i++) {
+          const r = i % 2 === 0 ? saw.r : saw.r * 0.72;
+          const a = (i * Math.PI) / teeth;
+          ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#0b1120";
+        ctx.beginPath();
+        ctx.arc(0, 0, saw.r * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#fda4af";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Exit Portals (animated cyber-gates)
+      for (const d of doors) {
+        if (d.hiddenUntilFake) continue;
+        const pulse = 0.75 + Math.sin(now * 5) * 0.25;
+        ctx.save();
+        ctx.shadowColor = "#00f5d4";
+        ctx.shadowBlur = 16 * pulse;
+        ctx.fillStyle = "#082f3a";
+        ctx.beginPath();
+        ctx.roundRect(d.x, d.y, d.w, d.h, [12, 12, 2, 2]);
+        ctx.fill();
+
+        const pGrad = ctx.createLinearGradient(d.x, d.y, d.x, d.y + d.h);
+        pGrad.addColorStop(0, "rgba(0, 245, 212, 0.9)");
+        pGrad.addColorStop(0.5, "rgba(56, 189, 248, 0.7)");
+        pGrad.addColorStop(1, "rgba(16, 185, 129, 0.9)");
+        ctx.fillStyle = pGrad;
+        ctx.beginPath();
+        ctx.roundRect(d.x + 5, d.y + 5, d.w - 10, d.h - 7, [8, 8, 2, 2]);
+        ctx.fill();
+
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(d.x, d.y, d.w, d.h, [12, 12, 2, 2]);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Player (cyber-runner with glowing cyan visor)
+      if (!player.dead) {
+        ctx.save();
+        ctx.shadowColor = "#38bdf8";
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = "#090f1d";
+        ctx.beginPath();
+        ctx.roundRect(player.x, player.y, player.w, player.h, 6);
+        ctx.fill();
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+
+        // Glowing visor eyes
+        ctx.fillStyle = "#00f5d4";
+        const eyeOffset = player.vx >= 0 ? 12 : 4;
+        const eyeY = levelMeta.gravityDir === 1 ? player.y + 9 : player.y + player.h - 15;
+        ctx.fillRect(player.x + eyeOffset, eyeY, 4, 6);
+        ctx.fillRect(player.x + eyeOffset + 6, eyeY, 4, 6);
+      }
+
+      // Death Particles
+      for (const p of particles) {
+        ctx.fillStyle = p.size > 6 ? "#ff2a6d" : "#00f5d4";
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+      }
+
+      // Darkness spotlight effect on late troll stages
+      if (levelMeta.darkness && !player.dead) {
+        const grad = ctx.createRadialGradient(
+          player.x + player.w / 2, player.y + player.h / 2, 55,
+          player.x + player.w / 2, player.y + player.h / 2, 195
+        );
+        grad.addColorStop(0, "rgba(0,0,0,0)");
+        grad.addColorStop(1, "rgba(4, 7, 15, 0.97)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      // All 50 Missions Cleared Screen
+      if (gameWonAll) {
+        ctx.fillStyle = "rgba(7, 10, 18, 0.92)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#00f5d4";
+        ctx.font = "900 30px 'Segoe UI', sans-serif";
+        ctx.fillText(I18N[currentLang].winTitle, 450, 210, 840);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 22px 'Segoe UI', sans-serif";
+        ctx.fillText(I18N[currentLang].winSub + deaths, 450, 260, 840);
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "bold 18px 'Segoe UI', sans-serif";
+        ctx.fillText(I18N[currentLang].playAgain, 450, 315, 840);
+      }
+
+      ctx.restore();
+    }
+
+    // Fixed 60 FPS physics timestep so 120Hz/144Hz monitors run at normal speed
+    const STEP = 1000 / 60;
+    let lastTime = 0;
+    let acc = 0;
+    function loop(now) {
+      if (!lastTime) lastTime = now;
+      acc += Math.min(now - lastTime, 100);
+      lastTime = now;
+      while (acc >= STEP) {
+        update();
+        acc -= STEP;
+      }
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // LEVEL SELECT GRID
+    function toggleModal(show) {
+      resetKeys();
+      document.getElementById("levelModal").classList.toggle("hidden", !show);
+      if (show) renderLevelGrid();
+    }
+
+    function renderLevelGrid() {
+      const grid = document.getElementById("lvlGrid");
+      grid.innerHTML = "";
+      for (let i = 1; i <= 50; i++) {
+        const cell = document.createElement("div");
+        cell.className = "lvl-cell";
+        if (i <= maxUnlocked) {
+          cell.classList.add("unlocked");
+          cell.innerText = i;
+          cell.onclick = () => {
+            loadLevel(i);
+            toggleModal(false);
+          };
+        } else {
+          cell.classList.add("locked");
+          cell.innerText = "🔒";
+        }
+        if (i === currentLevel) cell.classList.add("current");
+        grid.appendChild(cell);
+      }
+    }
+
+    // START
+    setLang(currentLang);
+    loadLevel(currentLevel);
+    requestAnimationFrame(loop);
+  </script>
+</body>
+
+</html>
